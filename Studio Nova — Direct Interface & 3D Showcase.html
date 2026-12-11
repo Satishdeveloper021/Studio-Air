@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Nova — Digital Product & Craft Showcase</title>
+
+  <!-- Load Inter font family -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Configure Tailwind theme and dark mode class -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Subtle smooth transitions for theme switching and interactive states */
+    body {
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .card-hover {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .card-hover:hover {
+      transform: translateY(-4px);
+    }
+
+    /* 3D perspective stage styling for responsive tilt & canvas */
+    .stage-3d-perspective {
+      perspective: 1100px;
+      transform-style: preserve-3d;
+    }
+
+    .stage-3d-tilt {
+      transform-style: preserve-3d;
+      transition: transform 0.16s ease-out;
+      will-change: transform;
+    }
+
+    /* Gentle fade-in animation for modal / status feedback */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-fade-in {
+      animation: fadeIn 0.24s ease forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-brand-600 selection:text-white overflow-x-hidden">
+
+  <!-- Initialize theme before paint to prevent flash -->
+  <script>
+    (function initThemeEarly() {
+      try {
+        const savedTheme = localStorage.getItem('studio-nova-theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (err) {
+        // Fallback safely if storage is restricted
+        document.documentElement.classList.remove('dark');
+      }
+    })();
+  </script>
+
+  <!-- Navigation Header -->
+  <header class="sticky top-0 z-40 w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand Logo -->
+        <a href="#" class="flex items-center gap-2.5 rounded-lg p-1.5 focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm">
+            <!-- Crisp geometric SVG logo mark -->
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" />
+              <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+            Studio<span class="text-brand-600 dark:text-indigo-400">Nova</span>
+          </span>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300" aria-label="Main Navigation">
+          <a href="#stage3d" class="hover:text-brand-600 dark:hover:text-indigo-400 transition-colors py-2">3D Stage</a>
+          <a href="#earning" class="hover:text-brand-600 dark:hover:text-indigo-400 transition-colors py-2">Student Earning</a>
+          <a href="#features" class="hover:text-brand-600 dark:hover:text-indigo-400 transition-colors py-2">Features</a>
+          <a href="#inquiry" class="hover:text-brand-600 dark:hover:text-indigo-400 transition-colors py-2">Inquiry</a>
+        </nav>
+
+        <!-- Actions: Theme Toggle, CTA & Mobile Menu Button -->
+        <div class="flex items-center gap-2">
+          <!-- Light / Dark Theme Toggle -->
+          <button
+            id="themeToggleBtn"
+            type="button"
+            aria-label="Toggle dark or light mode"
+            class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-brand-500/50 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+          >
+            <!-- Sun Icon (shown in dark mode) -->
+            <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <!-- Moon Icon (shown in light mode) -->
+            <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+
+          <!-- Primary Header CTA (Desktop) -->
+          <a
+            href="#inquiry"
+            class="hidden sm:inline-flex items-center justify-center rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2.5 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950"
+          >
+            Start a Project
+          </a>
+
+          <!-- Mobile Hamburger Button -->
+          <button
+            id="mobileMenuBtn"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="mobileNavDrawer"
+            class="md:hidden p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+          >
+            <svg id="hamburgerIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <svg id="closeIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Dropdown -->
+      <div id="mobileNavDrawer" class="hidden md:hidden pb-4 pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1">
+        <a href="#stage3d" class="mobile-nav-link block rounded-xl px-3.5 py-2.5 text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900">
+          3D Stage
+        </a>
+        <a href="#earning" class="mobile-nav-link block rounded-xl px-3.5 py-2.5 text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900">
+          Student Earning
+        </a>
+        <a href="#features" class="mobile-nav-link block rounded-xl px-3.5 py-2.5 text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900">
+          Features
+        </a>
+        <a href="#inquiry" class="mobile-nav-link block rounded-xl px-3.5 py-2.5 text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900">
+          Inquiry
+        </a>
+        <div class="pt-2">
+          <a
+            href="#inquiry"
+            class="mobile-nav-link flex w-full items-center justify-center rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-3 shadow-sm transition-colors"
+          >
+            Start a Project
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden pt-12 pb-16 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28">
+      <!-- Subtle background glow accent -->
+      <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 -top-24 -z-10 flex justify-center overflow-hidden">
+        <div class="w-[46rem] h-[22rem] rounded-full bg-brand-500/15 dark:bg-brand-500/10 blur-3xl"></div>
+      </div>
+
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <!-- Hero Left Column -->
+          <div class="lg:col-span-7 text-center lg:text-left">
+            <div class="inline-flex items-center gap-2 rounded-full border border-brand-500/25 bg-brand-50 dark:bg-indigo-950/60 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-brand-700 dark:text-indigo-300 mb-6">
+              <span class="h-2 w-2 rounded-full bg-brand-600 dark:bg-indigo-400"></span>
+              <span>Modern Web &amp; Product Architecture</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.12]">
+              Build crisp digital experiences that feel
+              <span class="text-brand-600 dark:text-indigo-400">effortless everywhere.</span>
+            </h1>
+
+            <p class="mt-5 text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+              A focused, high-craft showcase crafted for speed, clarity, and adaptability across phones, tablets, and widescreen displays—complete with light and dark modes.
+            </p>
+
+            <!-- Hero CTAs -->
+            <div class="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3.5">
+              <a
+                href="#inquiry"
+                class="inline-flex items-center justify-center rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm sm:text-base font-semibold px-6 py-3.5 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950"
+              >
+                Book an Inquiry
+              </a>
+              <a
+                href="#features"
+                class="inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-sm sm:text-base font-semibold px-6 py-3.5 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+              >
+                Explore Capabilities
+              </a>
+            </div>
+
+            <!-- Compact Metrics Row -->
+            <div class="mt-10 pt-8 border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-4 max-w-lg mx-auto lg:mx-0">
+              <div>
+                <p class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">99+</p>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Performance Score</p>
+              </div>
+              <div>
+                <p class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">100%</p>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Fluid Responsive</p>
+              </div>
+              <div>
+                <p class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">24h</p>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Response Window</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hero Right Showcase Visual (Responsive SVG Preview Card) -->
+          <div class="lg:col-span-5">
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-lg shadow-slate-900/5 dark:shadow-black/30">
+              <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-1.5" aria-hidden="true">
+                  <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+                  <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                  <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                </div>
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Live System Preview</span>
+              </div>
+
+              <!-- Clean vector illustration representing responsive layout & telemetry -->
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800/80 p-4">
+                <svg viewBox="0 0 400 220" class="w-full h-auto" role="img" aria-label="Abstract interface layout preview showing responsive blocks and upward performance curve">
+                  <!-- Grid lines -->
+                  <line x1="24" y1="176" x2="376" y2="176" stroke="currentColor" class="text-slate-300 dark:text-slate-700" stroke-width="1.5" />
+                  <line x1="24" y1="128" x2="376" y2="128" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-width="1" stroke-dasharray="4 4" />
+                  <line x1="24" y1="80" x2="376" y2="80" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-width="1" stroke-dasharray="4 4" />
+
+                  <!-- Top bar mockup -->
+                  <rect x="24" y="18" width="96" height="12" rx="6" fill="#4f46e5" opacity="0.85" />
+                  <rect x="284" y="18" width="44" height="12" rx="6" class="fill-slate-300 dark:fill-slate-700" />
+                  <rect x="336" y="18" width="40" height="12" rx="6" class="fill-slate-300 dark:fill-slate-700" />
+
+                  <!-- Bars -->
+                  <rect x="44" y="136" width="28" height="40" rx="6" fill="#4f46e5" opacity="0.25" />
+                  <rect x="96" y="114" width="28" height="62" rx="6" fill="#4f46e5" opacity="0.4" />
+                  <rect x="148" y="94" width="28" height="82" rx="6" fill="#4f46e5" opacity="0.55" />
+                  <rect x="200" y="74" width="28" height="102" rx="6" fill="#4f46e5" opacity="0.75" />
+                  <rect x="252" y="56" width="28" height="120" rx="6" fill="#4f46e5" />
+
+                  <!-- Trend line -->
+                  <path d="M58 130 L110 108 L162 88 L214 68 L266 50 L348 38" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle cx="348" cy="38" r="5.5" fill="#10b981" />
+                </svg>
+              </div>
+
+              <div class="mt-4 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900 dark:text-white">Adaptive Viewport Engine</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Zero horizontal overflow across breakpoints</p>
+                </div>
+                <span class="inline-flex items-center rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-semibold px-2.5 py-1">
+                  Active
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 3D Geometric & Orbital Canvas Stage -->
+    <section id="stage3d" class="py-16 sm:py-24 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/40">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+          <div>
+            <p class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-brand-600 dark:text-indigo-400">
+              Interactive 3D Stage
+            </p>
+            <h2 class="mt-2 text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Tilt, orbit, and inspect 3D geometry smoothly
+            </h2>
+            <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
+              Move your cursor or drag/touch across the stage to tilt the 3D perspective and guide the orbiting polyhedral rings.
+            </p>
+          </div>
+
+          <!-- Stage Controls: Pause/Resume & Reset Tilt -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              id="stageToggleBtn"
+              type="button"
+              aria-pressed="false"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              <span id="stageToggleLabel">Pause Motion</span>
+            </button>
+            <button
+              id="stageResetBtn"
+              type="button"
+              class="inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold px-4 py-2.5 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              Reset View
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D Perspective Container -->
+        <div class="stage-3d-perspective w-full">
+          <div
+            id="stageTiltCard"
+            class="stage-3d-tilt rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-5 shadow-xl shadow-slate-900/5 dark:shadow-black/35"
+          >
+            <div class="relative w-full h-72 sm:h-96 lg:h-[27rem] rounded-xl overflow-hidden border border-slate-200/80 dark:border-slate-800 bg-slate-950 touch-none select-none">
+              <canvas id="stage3dCanvas" class="w-full h-full block"></canvas>
+
+              <!-- Floating HUD inside Stage -->
+              <div class="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between gap-2 text-xs">
+                <span class="inline-flex items-center gap-2 rounded-lg bg-slate-900/80 text-slate-200 border border-slate-700/80 px-3 py-1.5 backdrop-blur-sm">
+                  <span id="stageStatusDot" class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                  <span id="stageStatusText">3D Orbit Running</span>
+                </span>
+                <span class="hidden sm:inline-flex rounded-lg bg-slate-900/80 text-slate-300 border border-slate-700/80 px-3 py-1.5 backdrop-blur-sm">
+                  Drag / Hover to Tilt
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dedicated Student Earning Tips & Goal Tracker Section -->
+    <section id="earning" class="py-16 sm:py-24 border-t border-slate-200/80 dark:border-slate-800/80">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div>
+            <p class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-brand-600 dark:text-indigo-400">
+              Student Earning Playbook
+            </p>
+            <h2 class="mt-2 text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Practical ways students earn &amp; build skills
+            </h2>
+            <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
+              Filter proven income paths around classes, select milestones to track progress, and set a realistic monthly target.
+            </p>
+          </div>
+
+          <!-- Category Filter Buttons -->
+          <div id="earningFilterBar" class="flex flex-wrap gap-2" role="group" aria-label="Filter student earning tips">
+            <button
+              type="button"
+              data-earning-filter="all"
+              class="earning-filter-btn rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold bg-brand-600 text-white shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              All Tips
+            </button>
+            <button
+              type="button"
+              data-earning-filter="ai-it"
+              class="earning-filter-btn rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              AI &amp; IT Earning Paths
+            </button>
+            <button
+              type="button"
+              data-earning-filter="skill"
+              class="earning-filter-btn rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              Skill &amp; Digital Work
+            </button>
+            <button
+              type="button"
+              data-earning-filter="content"
+              class="earning-filter-btn rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              Content &amp; Creativity
+            </button>
+            <button
+              type="button"
+              data-earning-filter="local"
+              class="earning-filter-btn rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              Local &amp; Academic Help
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <!-- Earning Tip Cards Grid -->
+          <div class="lg:col-span-8">
+            <div id="earningTipsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-5"></div>
+          </div>
+
+          <!-- Interactive Monthly Earning Goal & Action Checklist -->
+          <aside class="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white">Monthly Goal &amp; Checklist</h3>
+              <span id="checklistCountBadge" class="rounded-lg bg-brand-50 dark:bg-indigo-950 text-brand-700 dark:text-indigo-300 text-xs font-semibold px-2.5 py-1">
+                0/5 Done
+              </span>
+            </div>
+
+            <p class="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              Adjust your monthly target and check off weekly action steps.
+            </p>
+
+            <!-- Target Slider -->
+            <div class="mt-5">
+              <div class="flex items-center justify-between text-xs sm:text-sm font-medium mb-2">
+                <label for="monthlyGoalRange" class="text-slate-700 dark:text-slate-200">Target Monthly Goal</label>
+                <span id="monthlyGoalValue" class="font-bold text-brand-600 dark:text-indigo-400">₹8,000</span>
+              </div>
+              <input
+                id="monthlyGoalRange"
+                type="range"
+                min="2000"
+                max="30000"
+                step="1000"
+                value="8000"
+                class="w-full accent-brand-600 cursor-pointer"
+              />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                <span>₹2k</span>
+                <span>₹15k</span>
+                <span>₹30k</span>
+              </div>
+            </div>
+
+            <!-- Progress Summary -->
+            <div class="mt-5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 p-3.5">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-200 mb-2">
+                <span>Estimated Milestone Pace</span>
+                <span id="goalPacePercent">0%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div id="goalProgressBar" class="h-full rounded-full bg-brand-600 transition-all duration-300 w-0"></div>
+              </div>
+              <p id="goalProjectedText" class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                Projected pace: ₹0 of ₹8,000 target
+              </p>
+            </div>
+
+            <!-- Interactive Checklist -->
+            <div id="earningChecklist" class="mt-5 space-y-2.5"></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Feature Cards Section -->
+    <section id="features" class="py-16 sm:py-24 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/40">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div>
+            <p class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-brand-600 dark:text-indigo-400">
+              Interactive Capabilities
+            </p>
+            <h2 class="mt-2 text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Designed for clarity and tactile interaction
+            </h2>
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div id="featureFilterBar" class="flex flex-wrap gap-2" role="group" aria-label="Filter features by category">
+            <button
+              type="button"
+              data-filter="all"
+              class="filter-btn active-filter rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold bg-brand-600 text-white shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              All
+            </button>
+            <button
+              type="button"
+              data-filter="design"
+              class="filter-btn rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              Design System
+            </button>
+            <button
+              type="button"
+              data-filter="engineering"
+              class="filter-btn rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              Engineering
+            </button>
+          </div>
+        </div>
+
+        <!-- Feature Cards Grid (Populated and filtered cleanly by JS) -->
+        <div id="featuresGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+        <!-- Selected Card Detail Inspector Panel -->
+        <div
+          id="featureInspector"
+          class="mt-8 rounded-2xl border border-brand-500/25 bg-brand-50/70 dark:bg-indigo-950/35 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <div>
+            <span id="inspectorBadge" class="inline-block text-xs font-semibold uppercase tracking-wider text-brand-700 dark:text-indigo-300">
+              Selected Highlight
+            </span>
+            <h3 id="inspectorTitle" class="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+              Click any card above to inspect implementation notes
+            </h3>
+            <p id="inspectorDescription" class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              Every card responds to tap and click with clear focus states and instant detail previews.
+            </p>
+          </div>
+          <a
+            href="#inquiry"
+            class="shrink-0 inline-flex items-center justify-center rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2.5 transition-colors"
+          >
+            Request This Setup
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workflow Section -->
+    <section id="workflow" class="py-16 sm:py-24">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mb-12">
+          <p class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-brand-600 dark:text-indigo-400">
+            How We Ship
+          </p>
+          <h2 class="mt-2 text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
+            From concept to launch in three focused steps
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 dark:bg-indigo-950 text-brand-600 dark:text-indigo-400 font-bold text-sm">
+              01
+            </span>
+            <h3 class="mt-4 text-lg font-bold text-slate-900 dark:text-white">Scope &amp; Structure</h3>
+            <p class="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              We map out core user journeys, clear information hierarchy, and key conversion actions without unnecessary clutter.
+            </p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 dark:bg-indigo-950 text-brand-600 dark:text-indigo-400 font-bold text-sm">
+              02
+            </span>
+            <h3 class="mt-4 text-lg font-bold text-slate-900 dark:text-white">Adaptive Interface</h3>
+            <p class="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              We craft responsive layouts, accessible typography, and light/dark tokens tested across mobile and desktop viewports.
+            </p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 dark:bg-indigo-950 text-brand-600 dark:text-indigo-400 font-bold text-sm">
+              03
+            </span>
+            <h3 class="mt-4 text-lg font-bold text-slate-900 dark:text-white">Polish &amp; Launch</h3>
+            <p class="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              We refine micro-interactions, verify form validation and edge cases, and deliver clean, maintainable code.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact / Inquiry Section -->
+    <section id="inquiry" class="py-16 sm:py-24 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/40">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <!-- Left Info Column -->
+          <div class="lg:col-span-5">
+            <p class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-brand-600 dark:text-indigo-400">
+              Project Inquiry
+            </p>
+            <h2 class="mt-2 text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Let’s talk about what you’re building
+            </h2>
+            <p class="mt-4 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+              Share a quick overview of your goals, timeline, or product idea. We’ll get back to you promptly with clear next steps.
+            </p>
+
+            <div class="mt-8 space-y-4 text-sm">
+              <div class="flex items-center gap-3 text-slate-700 dark:text-slate-300">
+                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 dark:bg-indigo-950 text-brand-600 dark:text-indigo-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                  </svg>
+                </span>
+                <span>hello@studionova.example</span>
+              </div>
+
+              <div class="flex items-center gap-3 text-slate-700 dark:text-slate-300">
+                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 dark:bg-indigo-950 text-brand-600 dark:text-indigo-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </span>
+                <span>Typical reply within 1 business day</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Form Card -->
+          <div class="lg:col-span-7">
+            <form id="inquiryForm" novalidate class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label for="fullName" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">
+                    Your Name <span class="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="fullName"
+                    name="fullName"
+                    type="text"
+                    required
+                    placeholder="Aarav Sharma"
+                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-brand-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label for="emailAddress" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">
+                    Email Address <span class="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="emailAddress"
+                    name="emailAddress"
+                    type="email"
+                    required
+                    placeholder="aarav@example.com"
+                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-brand-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 transition-colors"
+                  />
+                </div>
+              </div>
+
+              <div class="mt-5">
+                <label for="topicSelect" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">
+                  Project Focus
+                </label>
+                <select
+                  id="topicSelect"
+                  name="topicSelect"
+                  class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-3 text-sm text-slate-900 dark:text-white focus:border-brand-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 transition-colors"
+                >
+                  <option value="Landing Page & Showcase">Landing Page &amp; Showcase</option>
+                  <option value="Web Application UI">Web Application UI</option>
+                  <option value="Design System & Responsive Audit">Design System &amp; Responsive Audit</option>
+                  <option value="General Consultation">General Consultation</option>
+                </select>
+              </div>
+
+              <div class="mt-5">
+                <label for="messageBox" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">
+                  Project Details <span class="text-rose-500">*</span>
+                </label>
+                <textarea
+                  id="messageBox"
+                  name="messageBox"
+                  rows="4"
+                  required
+                  placeholder="Tell us a bit about what you want to build, your target launch date, or any specific goals..."
+                  class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-brand-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 transition-colors"
+                ></textarea>
+              </div>
+
+              <!-- Inline Feedback Banner (replaces alert/confirm) -->
+              <div id="formFeedback" role="status" aria-live="polite" class="hidden mt-5 rounded-xl p-4 text-sm animate-fade-in"></div>
+
+              <div class="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                  No spam. Your inquiry stays private.
+                </p>
+                <button
+                  type="submit"
+                  class="inline-flex items-center justify-center rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-6 py-3.5 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+                >
+                  Send Inquiry
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-8 bg-white dark:bg-slate-950">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 dark:text-slate-400">
+      <p>&copy; <span id="currentYear">2026</span> Studio Nova. All rights reserved.</p>
+      <div class="flex items-center gap-6">
+        <a href="#features" class="hover:text-slate-900 dark:hover:text-white transition-colors">Features</a>
+        <a href="#workflow" class="hover:text-slate-900 dark:hover:text-white transition-colors">Workflow</a>
+        <a href="#inquiry" class="hover:text-slate-900 dark:hover:text-white transition-colors">Inquiry</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Feature cards data model
+      const FEATURES = [
+        {
+          id: 'adaptive-theme',
+          category: 'design',
+          categoryLabel: 'Design System',
+          title: 'Light & Dark Adaptability',
+          summary: 'Seamless contrast balance across bright daylight and low-light environments with saved user preference.',
+          detailNote: 'Uses class-based Tailwind dark tokens paired with localStorage persistence and system preference fallback.'
+        },
+        {
+          id: 'fluid-grid',
+          category: 'design',
+          categoryLabel: 'Design System',
+          title: 'Fluid Responsive Layout',
+          summary: 'Scales cleanly from compact mobile screens to wide desktop displays with generous touch spacing.',
+          detailNote: 'Built on flexible grid/flex containers, relative sizing, and accessible tap targets without horizontal overflow.'
+        },
+        {
+          id: 'type-hierarchy',
+          category: 'design',
+          categoryLabel: 'Design System',
+          title: 'Crisp Typographic Hierarchy',
+          summary: 'Readable line lengths, clear headings, and calm spacing that keep key messages easy to scan.',
+          detailNote: 'Pairs Inter font weights with tight display tracking and comfortable body line-height.'
+        },
+        {
+          id: 'instant-filtering',
+          category: 'engineering',
+          categoryLabel: 'Engineering',
+          title: 'Interactive Card Filtering',
+          summary: 'Filter capabilities on the fly and click any item to inspect deeper architectural notes.',
+          detailNote: 'Renders DOM elements safely via textContent/createElement and updates active states smoothly.'
+        },
+        {
+          id: 'accessible-nav',
+          category: 'engineering',
+          categoryLabel: 'Engineering',
+          title: 'Keyboard & Touch Navigation',
+          summary: 'Responsive header drawer on mobile and clear focus rings across every button, link, and control.',
+          detailNote: 'Includes aria-expanded state updates and automatic menu closure on navigation selection.'
+        },
+        {
+          id: 'validated-inquiry',
+          category: 'engineering',
+          categoryLabel: 'Engineering',
+          title: 'Smart Inquiry Validation',
+          summary: 'Checks required fields and email format cleanly with inline feedback banners—no intrusive popups.',
+          detailNote: 'Handles empty inputs, invalid email addresses, and submission states with resilient error guards.'
+        }
+      ];
+
+      // Student Earning Tips data model
+      const EARNING_TIPS = [
+        {
+          id: 'ai-short-video-captions',
+          category: 'ai-it',
+          categoryLabel: 'AI & IT Earning Paths',
+          title: 'AI-Assisted Short-Form Video & Captions',
+          timeCommitment: '5–9 hrs / week',
+          summary: 'Use AI transcription, silence trimming, and dynamic caption tools to turn long recordings into crisp Shorts or Reels.',
+          tip: 'Always manually review timing, spelling, and brand tone before delivering final cuts.'
+        },
+        {
+          id: 'ai-thumbnail-design-workflows',
+          category: 'ai-it',
+          categoryLabel: 'AI & IT Earning Paths',
+          title: 'AI Thumbnail & Visual Asset Workflows',
+          timeCommitment: '4–7 hrs / week',
+          summary: 'Combine AI image generation, background cleanup, and layout grids to produce clean thumbnails and ad creatives.',
+          tip: 'Keep high contrast and readable typography so designs pop clearly even on small phone screens.'
+        },
+        {
+          id: 'ai-prompt-workflow-templates',
+          category: 'ai-it',
+          categoryLabel: 'AI & IT Earning Paths',
+          title: 'Prompt Packs & Repeatable AI Workflows',
+          timeCommitment: '4–6 hrs / week',
+          summary: 'Package tested research, outline, and spreadsheet/automation prompts with step-by-step usage guides for teams.',
+          tip: 'Include example inputs and expected outputs so buyers can get reliable results on their first try.'
+        },
+        {
+          id: 'basic-web-ui-prototyping',
+          category: 'ai-it',
+          categoryLabel: 'AI & IT Earning Paths',
+          title: 'Basic Web & UI Prototyping',
+          timeCommitment: '6–10 hrs / week',
+          summary: 'Build clean responsive landing pages, portfolio sites, and interactive UI mockups for local founders and clubs.',
+          tip: 'Verify mobile layouts, contrast, and form states early so clients get a polished, fast site.'
+        },
+        {
+          id: 'it-support-troubleshooting',
+          category: 'ai-it',
+          categoryLabel: 'AI & IT Earning Paths',
+          title: 'IT Support, Setup & Troubleshooting',
+          timeCommitment: '4–8 hrs / week',
+          summary: 'Help peers and small offices with OS setup, Wi-Fi/printer fixes, cloud backup, email hygiene, and basic malware cleanup.',
+          tip: 'Back up important files before making system changes and document fixes for repeat visits.'
+        },
+        {
+          id: 'freelance-micro-gigs',
+          category: 'skill',
+          categoryLabel: 'Skill & Digital Work',
+          title: 'Freelance Web, Slide & Design Micro-Gigs',
+          timeCommitment: '6–10 hrs / week',
+          summary: 'Offer focused packages like landing pages, clean presentation decks, resume layouts, or data cleanup.',
+          tip: 'Build 2–3 real sample projects first so clients can see your quality immediately.'
+        },
+        {
+          id: 'no-code-automation',
+          category: 'skill',
+          categoryLabel: 'Skill & Digital Work',
+          title: 'Spreadsheet & Workflow Setup for Small Shops',
+          timeCommitment: '4–8 hrs / week',
+          summary: 'Help local businesses organize inventory sheets, billing trackers, or simple booking forms.',
+          tip: 'Keep templates easy to maintain with clear instructions so owners can use them daily.'
+        },
+        {
+          id: 'study-notes-videos',
+          category: 'content',
+          categoryLabel: 'Content & Creativity',
+          title: 'Short Exam Explainers & Study Guides',
+          timeCommitment: '5–8 hrs / week',
+          summary: 'Turn tricky textbook concepts or coding bugs you solved into concise short videos or summary sheets.',
+          tip: 'Focus on clarity and consistency over expensive gear—good lighting and clear audio win.'
+        },
+        {
+          id: 'canva-social-kits',
+          category: 'content',
+          categoryLabel: 'Content & Creativity',
+          title: 'Social Media & Event Poster Kits',
+          timeCommitment: '4–7 hrs / week',
+          summary: 'Design reusable post templates, club event flyers, and thumbnails for creators and student clubs.',
+          tip: 'Deliver editable templates plus export-ready assets to save clients repeat design time.'
+        },
+        {
+          id: 'peer-tutoring',
+          category: 'local',
+          categoryLabel: 'Local & Academic Help',
+          title: 'Peer Tutoring & Doubt-Solving Sessions',
+          timeCommitment: '4–6 hrs / week',
+          summary: 'Host small group or 1-on-1 problem-solving sessions in subjects or tools where you score strongly.',
+          tip: 'Offer a structured 30-minute diagnostic session to pinpoint exact gaps fast.'
+        },
+        {
+          id: 'campus-tech-help',
+          category: 'local',
+          categoryLabel: 'Local & Academic Help',
+          title: 'Laptop Tune-Ups & Exam Prep Kits',
+          timeCommitment: '3–6 hrs / week',
+          summary: 'Help classmates organize notes, set up productivity tools, or troubleshoot basic software setup issues.',
+          tip: 'Protect study hours with fixed office slots—never let gigs eat into exam preparation.'
+        }
+      ];
+
+      // Student Earning Checklist milestones
+      const EARNING_CHECKLIST = [
+        { id: 'pick-niche', label: 'Pick 1 primary skill or earning path', weight: 20 },
+        { id: 'build-sample', label: 'Create 2 portfolio samples or study guides', weight: 20 },
+        { id: 'set-schedule', label: 'Block fixed weekly hours around classes', weight: 20 },
+        { id: 'first-pitch', label: 'Reach out to 5 potential clients or peers', weight: 20 },
+        { id: 'track-income', label: 'Log earnings & reinvest in better tools', weight: 20 }
+      ];
+
+      // Application state
+      const state = {
+        activeFilter: 'all',
+        selectedFeatureId: FEATURES[0].id,
+        mobileMenuOpen: false,
+        earningFilter: 'all',
+        monthlyGoal: 8000,
+        completedChecklistIds: [],
+        stagePaused: false,
+        stageTargetTiltX: 0,
+        stageTargetTiltY: 0,
+        stageCurrentTiltX: 0,
+        stageCurrentTiltY: 0,
+        pointerNormX: 0,
+        pointerNormY: 0
+      };
+
+      // Load persisted student earning tracker state safely
+      try {
+        const savedGoal = Number(localStorage.getItem('studio-nova-earning-goal'));
+        if (Number.isFinite(savedGoal) && savedGoal >= 2000 && savedGoal <= 30000) {
+          state.monthlyGoal = savedGoal;
+        }
+        const savedChecks = JSON.parse(localStorage.getItem('studio-nova-earning-checks') || '[]');
+        if (Array.isArray(savedChecks)) {
+          state.completedChecklistIds = savedChecks.filter((id) => typeof id === 'string');
+        }
+      } catch (err) {
+        // Ignore storage read errors safely
+      }
+
+      // Cache DOM elements safely
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+      const mobileNavDrawer = document.getElementById('mobileNavDrawer');
+      const hamburgerIcon = document.getElementById('hamburgerIcon');
+      const closeIcon = document.getElementById('closeIcon');
+      const featuresGrid = document.getElementById('featuresGrid');
+      const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
+      const inspectorBadge = document.getElementById('inspectorBadge');
+      const inspectorTitle = document.getElementById('inspectorTitle');
+      const inspectorDescription = document.getElementById('inspectorDescription');
+      const inquiryForm = document.getElementById('inquiryForm');
+      const formFeedback = document.getElementById('formFeedback');
+      const yearEl = document.getElementById('currentYear');
+
+      // 3D Stage & Student Earning DOM elements
+      const stageTiltCard = document.getElementById('stageTiltCard');
+      const stage3dCanvas = document.getElementById('stage3dCanvas');
+      const stageToggleBtn = document.getElementById('stageToggleBtn');
+      const stageToggleLabel = document.getElementById('stageToggleLabel');
+      const stageResetBtn = document.getElementById('stageResetBtn');
+      const stageStatusDot = document.getElementById('stageStatusDot');
+      const stageStatusText = document.getElementById('stageStatusText');
+
+      /**
+       * Toggles dark/light theme on documentElement and persists preference.
+       */
+      function handleThemeToggle() {
+        try {
+          const root = document.documentElement;
+          const isDarkNow = root.classList.toggle('dark');
+          localStorage.setItem('studio-nova-theme', isDarkNow ? 'dark' : 'light');
+        } catch (err) {
+          document.documentElement.classList.toggle('dark');
+        }
+      }
+
+      /**
+       * Opens or closes the mobile navigation drawer.
+       * @param {boolean} [forceState]
+       */
+      function setMobileMenuState(forceState) {
+        if (!mobileNavDrawer || !mobileMenuBtn || !hamburgerIcon || !closeIcon) return;
+
+        state.mobileMenuOpen = typeof forceState === 'boolean' ? forceState : !state.mobileMenuOpen;
+        mobileNavDrawer.classList.toggle('hidden', !state.mobileMenuOpen);
+        hamburgerIcon.classList.toggle('hidden', state.mobileMenuOpen);
+        closeIcon.classList.toggle('hidden', !state.mobileMenuOpen);
+        mobileMenuBtn.setAttribute('aria-expanded', String(state.mobileMenuOpen));
+      }
+
+      /**
+       * Updates the detail inspector bar when a user selects a feature card.
+       * @param {string} featureId
+       */
+      function updateInspector(featureId) {
+        const chosen = FEATURES.find((item) => item.id === featureId) || FEATURES[0];
+        state.selectedFeatureId = chosen.id;
+
+        if (inspectorBadge) inspectorBadge.textContent = chosen.categoryLabel;
+        if (inspectorTitle) inspectorTitle.textContent = chosen.title;
+        if (inspectorDescription) inspectorDescription.textContent = chosen.detailNote;
+
+        // Highlight active card border
+        const allCards = featuresGrid ? Array.from(featuresGrid.querySelectorAll('[data-feature-id]')) : [];
+        allCards.forEach((cardEl) => {
+          const isSelected = cardEl.getAttribute('data-feature-id') === state.selectedFeatureId;
+          cardEl.classList.toggle('ring-2', isSelected);
+          cardEl.classList.toggle('ring-brand-500', isSelected);
+        });
+      }
+
+      /**
+       * Renders filtered feature cards into the grid.
+       */
+      function renderFeatures() {
+        if (!featuresGrid) return;
+
+        const filtered = state.activeFilter === 'all'
+          ? FEATURES
+          : FEATURES.filter((item) => item.category === state.activeFilter);
+
+        featuresGrid.innerHTML = '';
+
+        filtered.forEach((feature) => {
+          const article = document.createElement('article');
+          article.setAttribute('data-feature-id', feature.id);
+          article.setAttribute('tabindex', '0');
+          article.setAttribute('role', 'button');
+          article.setAttribute('aria-pressed', String(state.selectedFeatureId === feature.id));
+
+          const isSelected = state.selectedFeatureId === feature.id;
+          article.className = [
+            'card-hover cursor-pointer rounded-2xl border bg-white dark:bg-slate-900 p-6 flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-brand-500',
+            isSelected
+              ? 'border-brand-500 ring-2 ring-brand-500'
+              : 'border-slate-200 dark:border-slate-800 hover:border-brand-500/50'
+          ].join(' ');
+
+          const topDiv = document.createElement('div');
+
+          const badge = document.createElement('span');
+          badge.className = 'inline-block rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold px-2.5 py-1';
+          badge.textContent = feature.categoryLabel;
+
+          const titleEl = document.createElement('h3');
+          titleEl.className = 'mt-4 text-lg font-bold text-slate-900 dark:text-white';
+          titleEl.textContent = feature.title;
+
+          const descEl = document.createElement('p');
+          descEl.className = 'mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed';
+          descEl.textContent = feature.summary;
+
+          topDiv.appendChild(badge);
+          topDiv.appendChild(titleEl);
+          topDiv.appendChild(descEl);
+
+          const footerLink = document.createElement('div');
+          footerLink.className = 'mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-brand-600 dark:text-indigo-400';
+          footerLink.textContent = 'Inspect notes →';
+
+          article.appendChild(topDiv);
+          article.appendChild(footerLink);
+
+          const selectHandler = () => {
+            updateInspector(feature.id);
+            renderFeatures();
+          };
+
+          article.addEventListener('click', selectHandler);
+          article.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              selectHandler();
+            }
+          });
+
+          featuresGrid.appendChild(article);
+        });
+      }
+
+      /**
+       * Updates filter pill styles and re-renders feature cards.
+       * @param {string} filterKey
+       */
+      function applyFilter(filterKey) {
+        state.activeFilter = filterKey;
+
+        filterButtons.forEach((btn) => {
+          const isCurrent = btn.getAttribute('data-filter') === filterKey;
+          btn.className = isCurrent
+            ? 'filter-btn rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold bg-brand-600 text-white shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500'
+            : 'filter-btn rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500';
+        });
+
+        renderFeatures();
+      }
+
+      /**
+       * Displays inline status feedback inside the inquiry form.
+       * @param {'success'|'error'} type
+       * @param {string} message
+       */
+      function showFormFeedback(type, message) {
+        if (!formFeedback) return;
+
+        formFeedback.className = type === 'success'
+          ? 'mt-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 p-4 text-sm font-medium animate-fade-in'
+          : 'mt-5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-300 p-4 text-sm font-medium animate-fade-in';
+
+        formFeedback.textContent = message;
+        formFeedback.classList.remove('hidden');
+      }
+
+      /**
+       * Validates and submits the inquiry form cleanly.
+       * @param {SubmitEvent} event
+       */
+      function handleInquirySubmit(event) {
+        event.preventDefault();
+
+        try {
+          const nameInput = document.getElementById('fullName');
+          const emailInput = document.getElementById('emailAddress');
+          const topicInput = document.getElementById('topicSelect');
+          const messageInput = document.getElementById('messageBox');
+
+          const nameVal = nameInput ? nameInput.value.trim() : '';
+          const emailVal = emailInput ? emailInput.value.trim() : '';
+          const topicVal = topicInput ? topicInput.value : 'Project';
+          const messageVal = messageInput ? messageInput.value.trim() : '';
+
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+          if (!nameVal) {
+            showFormFeedback('error', 'Please enter your name before sending your inquiry.');
+            if (nameInput) nameInput.focus();
+            return;
+          }
+
+          if (!emailVal || !emailRegex.test(emailVal)) {
+            showFormFeedback('error', 'Please enter a valid email address so we can reply.');
+            if (emailInput) emailInput.focus();
+            return;
+          }
+
+          if (!messageVal || messageVal.length < 10) {
+            showFormFeedback('error', 'Please add a short message (at least 10 characters) describing your project.');
+            if (messageInput) messageInput.focus();
+            return;
+          }
+
+          showFormFeedback(
+            'success',
+            `Thanks, ${nameVal}! Your "${topicVal}" inquiry has been prepared. We’ll reach out to ${emailVal} within one business day.`
+          );
+
+          inquiryForm.reset();
+        } catch (err) {
+          showFormFeedback('error', 'Something unexpected happened while processing your form. Please try again.');
+        }
+      }
+
+      /**
+       * Formats an Indian Rupee amount cleanly for display.
+       * Safely coerces and clamps invalid/negative/NaN inputs before formatting.
+       * @param {number|string} amount
+       * @returns {string}
+       */
+      function formatINR(amount) {
+        const numeric = Number(amount);
+        const safeAmount = Number.isFinite(numeric) && numeric > 0 ? numeric : 0;
+        return '₹' + Math.round(safeAmount).toLocaleString('en-IN');
+      }
+
+      /**
+       * Clamps a monthly earning goal value into the supported bounds.
+       * @param {number|string} rawValue
+       * @param {number} [fallback=8000]
+       * @returns {number}
+       */
+      function clampMonthlyGoal(rawValue, fallback = 8000) {
+        const minGoal = 2000;
+        const maxGoal = 30000;
+        const stepGoal = 1000;
+        const parsed = Number(rawValue);
+        if (!Number.isFinite(parsed)) {
+          const safeFallback = Number.isFinite(Number(fallback)) ? Number(fallback) : 8000;
+          return Math.min(maxGoal, Math.max(minGoal, safeFallback));
+        }
+        const snapped = Math.round(parsed / stepGoal) * stepGoal;
+        return Math.min(maxGoal, Math.max(minGoal, snapped));
+      }
+
+      /**
+       * Normalizes checklist IDs to match known checklist items without duplicates.
+       * @param {unknown} rawIds
+       * @returns {string[]}
+       */
+      function normalizeChecklistIds(rawIds) {
+        if (!Array.isArray(rawIds)) return [];
+        const validSet = new Set(EARNING_CHECKLIST.map((step) => step.id));
+        const seen = new Set();
+        rawIds.forEach((id) => {
+          if (typeof id === 'string' && validSet.has(id)) {
+            seen.add(id);
+          }
+        });
+        return Array.from(seen);
+      }
+
+      /**
+       * Renders filtered Student Earning tip cards.
+       */
+      function renderEarningTips() {
+        if (!earningTipsGrid) return;
+
+        const validCategories = new Set(['all', ...EARNING_TIPS.map((t) => t.category)]);
+        const filterKey = validCategories.has(state.earningFilter) ? state.earningFilter : 'all';
+        state.earningFilter = filterKey;
+
+        const list = filterKey === 'all'
+          ? EARNING_TIPS
+          : EARNING_TIPS.filter((tipItem) => tipItem.category === filterKey);
+
+        earningTipsGrid.innerHTML = '';
+
+        list.forEach((item) => {
+          const card = document.createElement('article');
+          card.className = 'card-hover rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between';
+
+          const top = document.createElement('div');
+
+          const metaRow = document.createElement('div');
+          metaRow.className = 'flex items-center justify-between gap-2';
+
+          const catBadge = document.createElement('span');
+          catBadge.className = 'inline-block rounded-lg bg-brand-50 dark:bg-indigo-950 text-brand-700 dark:text-indigo-300 text-xs font-semibold px-2.5 py-1';
+          catBadge.textContent = item.categoryLabel;
+
+          const timeLabel = document.createElement('span');
+          timeLabel.className = 'text-xs font-medium text-slate-500 dark:text-slate-400';
+          timeLabel.textContent = item.timeCommitment;
+
+          metaRow.appendChild(catBadge);
+          metaRow.appendChild(timeLabel);
+
+          const heading = document.createElement('h3');
+          heading.className = 'mt-3.5 text-base sm:text-lg font-bold text-slate-900 dark:text-white';
+          heading.textContent = item.title;
+
+          const desc = document.createElement('p');
+          desc.className = 'mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed';
+          desc.textContent = item.summary;
+
+          top.appendChild(metaRow);
+          top.appendChild(heading);
+          top.appendChild(desc);
+
+          const tipBox = document.createElement('div');
+          tipBox.className = 'mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300';
+          const tipStrong = document.createElement('span');
+          tipStrong.className = 'font-semibold text-slate-800 dark:text-slate-100';
+          tipStrong.textContent = 'Action tip: ';
+          tipBox.appendChild(tipStrong);
+          tipBox.appendChild(document.createTextNode(item.tip));
+
+          card.appendChild(top);
+          card.appendChild(tipBox);
+          earningTipsGrid.appendChild(card);
+        });
+      }
+
+      /**
+       * Updates filter pill styles for Student Earning section.
+       * @param {string} filterKey
+       */
+      function applyEarningFilter(filterKey) {
+        const validCategories = new Set(['all', ...EARNING_TIPS.map((t) => t.category)]);
+        state.earningFilter = validCategories.has(filterKey) ? filterKey : 'all';
+
+        earningFilterButtons.forEach((btn) => {
+          const active = btn.getAttribute('data-earning-filter') === state.earningFilter;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.className = active
+            ? 'earning-filter-btn rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold bg-brand-600 text-white shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500'
+            : 'earning-filter-btn rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500';
+        });
+
+        renderEarningTips();
+      }
+
+      /**
+       * Updates goal progress bar, pace label, and checklist count badge safely.
+       */
+      function updateEarningTrackerSummary() {
+        state.monthlyGoal = clampMonthlyGoal(state.monthlyGoal, 8000);
+        state.completedChecklistIds = normalizeChecklistIds(state.completedChecklistIds);
+
+        const totalItems = EARNING_CHECKLIST.length;
+        const doneCount = Math.min(totalItems, Math.max(0, state.completedChecklistIds.length));
+        const completionRatio = totalItems > 0 ? Math.min(1, Math.max(0, doneCount / totalItems)) : 0;
+        const percent = Math.min(100, Math.max(0, Math.round(completionRatio * 100)));
+        const projectedAmount = Math.max(0, state.monthlyGoal * completionRatio);
+
+        if (monthlyGoalRange) {
+          monthlyGoalRange.value = String(state.monthlyGoal);
+          monthlyGoalRange.setAttribute('aria-valuenow', String(state.monthlyGoal));
+        }
+        if (monthlyGoalValue) {
+          monthlyGoalValue.textContent = formatINR(state.monthlyGoal);
+        }
+        if (checklistCountBadge) {
+          checklistCountBadge.textContent = `${doneCount}/${totalItems} Done`;
+        }
+        if (goalPacePercent) {
+          goalPacePercent.textContent = `${percent}%`;
+        }
+        if (goalProgressBar) {
+          goalProgressBar.style.width = `${percent}%`;
+        }
+        if (goalProjectedText) {
+          goalProjectedText.textContent = `Milestone pace: ${formatINR(projectedAmount)} of ${formatINR(state.monthlyGoal)} target`;
+        }
+
+        try {
+          localStorage.setItem('studio-nova-earning-goal', String(state.monthlyGoal));
+          localStorage.setItem('studio-nova-earning-checks', JSON.stringify(state.completedChecklistIds));
+        } catch (err) {
+          // Ignore storage write errors safely
+        }
+      }
+
+      /**
+       * Renders interactive checklist items for student earning milestones.
+       */
+      function renderEarningChecklist() {
+        if (!earningChecklistEl) return;
+
+        state.completedChecklistIds = normalizeChecklistIds(state.completedChecklistIds);
+        earningChecklistEl.innerHTML = '';
+
+        EARNING_CHECKLIST.forEach((step) => {
+          const isChecked = state.completedChecklistIds.includes(step.id);
+
+          const label = document.createElement('label');
+          label.className = [
+            'flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors',
+            isChecked
+              ? 'border-brand-500/40 bg-brand-50/60 dark:bg-indigo-950/35'
+              : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 hover:border-slate-300 dark:hover:border-slate-700'
+          ].join(' ');
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = isChecked;
+          checkbox.className = 'mt-0.5 h-4 w-4 rounded accent-brand-600 cursor-pointer';
+
+          checkbox.addEventListener('change', () => {
+            if (checkbox.checked) {
+              if (!state.completedChecklistIds.includes(step.id)) {
+                state.completedChecklistIds.push(step.id);
+              }
+            } else {
+              state.completedChecklistIds = state.completedChecklistIds.filter((id) => id !== step.id);
+            }
+            state.completedChecklistIds = normalizeChecklistIds(state.completedChecklistIds);
+            renderEarningChecklist();
+            updateEarningTrackerSummary();
+          });
+
+          const textSpan = document.createElement('span');
+          textSpan.className = isChecked
+            ? 'text-xs sm:text-sm font-medium line-through text-slate-500 dark:text-slate-400'
+            : 'text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200';
+          textSpan.textContent = step.label;
+
+          label.appendChild(checkbox);
+          label.appendChild(textSpan);
+          earningChecklistEl.appendChild(label);
+        });
+      }
+
+      /**
+       * Initializes the interactive 3D geometric / orbital Canvas stage with responsive sizing & tilt.
+       */
+      function init3DStage() {
+        if (!stage3dCanvas || !stageTiltCard) return;
+
+        const ctx = stage3dCanvas.getContext('2d');
+        if (!ctx) return;
+
+        // 3D cube vertices in normalized object space
+        const cubeVertices = [
+          [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+          [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]
+        ];
+
+        const cubeEdges = [
+          [0, 1], [1, 2], [2, 3], [3, 0],
+          [4, 5], [5, 6], [6, 7], [7, 4],
+          [0, 4], [1, 5], [2, 6], [3, 7]
+        ];
+
+        // Orbiting satellite nodes
+        const satellites = Array.from({ length: 8 }, (_, idx) => ({
+          baseAngle: (idx / 8) * Math.PI * 2,
+          orbitRadius: idx % 2 === 0 ? 1.85 : 2.35,
+          yOffset: idx % 2 === 0 ? 0.35 : -0.35,
+          speed: idx % 2 === 0 ? 0.9 : -0.65,
+          size: idx % 3 === 0 ? 5.5 : 4
+        }));
+
+        let canvasWidth = 0;
+        let canvasHeight = 0;
+        let dpr = 1;
+        let animTime = 0;
+        let lastFrameTs = performance.now();
+
+        function resizeCanvas() {
+          const rect = stage3dCanvas.getBoundingClientRect();
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvasWidth = Math.max(240, Math.floor(rect.width));
+          canvasHeight = Math.max(200, Math.floor(rect.height));
+
+          stage3dCanvas.width = Math.floor(canvasWidth * dpr);
+          stage3dCanvas.height = Math.floor(canvasHeight * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function setTiltFromClientPoint(clientX, clientY) {
+          const rect = stageTiltCard.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+
+          const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+          const ny = ((clientY - rect.top) / rect.height) * 2 - 1;
+          const clampedX = Math.max(-1, Math.min(1, nx));
+          const clampedY = Math.max(-1, Math.min(1, ny));
+
+          state.pointerNormX = clampedX;
+          state.pointerNormY = clampedY;
+          state.stageTargetTiltY = clampedX * 9;
+          state.stageTargetTiltX = -clampedY * 8;
+        }
+
+        function resetTilt() {
+          state.pointerNormX = 0;
+          state.pointerNormY = 0;
+          state.stageTargetTiltX = 0;
+          state.stageTargetTiltY = 0;
+        }
+
+        stageTiltCard.addEventListener('pointermove', (e) => {
+          setTiltFromClientPoint(e.clientX, e.clientY);
+        });
+
+        stageTiltCard.addEventListener('pointerleave', () => {
+          resetTilt();
+        });
+
+        stageTiltCard.addEventListener('touchmove', (e) => {
+          if (e.touches && e.touches.length > 0) {
+            setTiltFromClientPoint(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+
+        if (stageToggleBtn) {
+          stageToggleBtn.addEventListener('click', () => {
+            state.stagePaused = !state.stagePaused;
+            stageToggleBtn.setAttribute('aria-pressed', String(state.stagePaused));
+            if (stageToggleLabel) {
+              stageToggleLabel.textContent = state.stagePaused ? 'Resume Motion' : 'Pause Motion';
+            }
+            if (stageStatusText) {
+              stageStatusText.textContent = state.stagePaused ? '3D Orbit Paused' : '3D Orbit Running';
+            }
+            if (stageStatusDot) {
+              stageStatusDot.className = state.stagePaused
+                ? 'h-2 w-2 rounded-full bg-amber-400'
+                : 'h-2 w-2 rounded-full bg-emerald-400';
+            }
+          });
+        }
+
+        if (stageResetBtn) {
+          stageResetBtn.addEventListener('click', () => {
+            resetTilt();
+            animTime = 0;
+          });
+        }
+
+        /**
+         * Projects a 3D point onto 2D canvas coordinates with perspective division.
+         */
+        function project3D(x, y, z, rotX, rotY, scale) {
+          const cosY = Math.cos(rotY);
+          const sinY = Math.sin(rotY);
+          const x1 = x * cosY - z * sinY;
+          const z1 = x * sinY + z * cosY;
+
+          const cosX = Math.cos(rotX);
+          const sinX = Math.sin(rotX);
+          const y2 = y * cosX - z1 * sinX;
+          const z2 = y * sinX + z1 * cosX;
+
+          const cameraDist = 4.6;
+          const perspectiveFactor = cameraDist / (cameraDist + z2);
+
+          return {
+            x: canvasWidth * 0.5 + x1 * scale * perspectiveFactor,
+            y: canvasHeight * 0.5 + y2 * scale * perspectiveFactor,
+            z: z2,
+            scale: perspectiveFactor
+          };
+        }
+
+        function drawFrame(now) {
+          const dt = Math.min(0.05, Math.max(0, (now - lastFrameTs) / 1000));
+          lastFrameTs = now;
+
+          if (!state.stagePaused) {
+            animTime += dt;
+          }
+
+          // Smoothly interpolate CSS 3D card tilt
+          state.stageCurrentTiltX += (state.stageTargetTiltX - state.stageCurrentTiltX) * 0.12;
+          state.stageCurrentTiltY += (state.stageTargetTiltY - state.stageCurrentTiltY) * 0.12;
+          stageTiltCard.style.transform = `rotateX(${state.stageCurrentTiltX.toFixed(2)}deg) rotateY(${state.stageCurrentTiltY.toFixed(2)}deg)`;
+
+          // Clear canvas background
+          ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+          const bgGrad = ctx.createRadialGradient(
+            canvasWidth * (0.5 + state.pointerNormX * 0.12),
+            canvasHeight * (0.45 + state.pointerNormY * 0.12),
+            20,
+            canvasWidth * 0.5,
+            canvasHeight * 0.5,
+            Math.max(canvasWidth, canvasHeight) * 0.72
+          );
+          bgGrad.addColorStop(0, '#1e1b4b');
+          bgGrad.addColorStop(0.55, '#0f172a');
+          bgGrad.addColorStop(1, '#020617');
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+          // Draw subtle orbital ring
+          const baseScale = Math.min(canvasWidth, canvasHeight) * 0.22;
+          const rotY = animTime * 0.75 + state.pointerNormX * 1.1;
+          const rotX = 0.42 + Math.sin(animTime * 0.5) * 0.15 + state.pointerNormY * 0.75;
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(129, 140, 248, 0.24)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          const ringSteps = 64;
+          for (let i = 0; i <= ringSteps; i++) {
+            const theta = (i / ringSteps) * Math.PI * 2;
+            const rx = Math.cos(theta) * 2.1;
+            const rz = Math.sin(theta) * 2.1;
+            const pt = project3D(rx, 0, rz, rotX, rotY, baseScale);
+            if (i === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // Project cube vertices
+          const projectedVerts = cubeVertices.map(([vx, vy, vz]) =>
+            project3D(vx, vy, vz, rotX, rotY, baseScale)
+          );
+
+          // Draw cube edges
+          ctx.save();
+          ctx.lineWidth = 2;
+          cubeEdges.forEach(([a, b]) => {
+            const pA = projectedVerts[a];
+            const pB = projectedVerts[b];
+            const depthAlpha = Math.max(0.25, Math.min(0.95, 0.6 + ((pA.z + pB.z) * 0.18)));
+            ctx.strokeStyle = `rgba(165, 180, 252, ${depthAlpha.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.moveTo(pA.x, pA.y);
+            ctx.lineTo(pB.x, pB.y);
+            ctx.stroke();
+          });
+
+          // Draw cube corner nodes
+          projectedVerts.forEach((pt) => {
+            ctx.fillStyle = '#818cf8';
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, Math.max(3, 4.5 * pt.scale), 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+
+          // Draw orbiting satellite nodes
+          satellites.forEach((sat) => {
+            const angle = sat.baseAngle + animTime * sat.speed;
+            const sx = Math.cos(angle) * sat.orbitRadius;
+            const sz = Math.sin(angle) * sat.orbitRadius;
+            const sy = sat.yOffset + Math.sin(angle * 2) * 0.22;
+            const pSat = project3D(sx, sy, sz, rotX, rotY, baseScale);
+
+            ctx.save();
+            ctx.fillStyle = '#34d399';
+            ctx.beginPath();
+            ctx.arc(pSat.x, pSat.y, Math.max(2.5, sat.size * pSat.scale), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+
+          window.requestAnimationFrame(drawFrame);
+        }
+
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        window.requestAnimationFrame(drawFrame);
+      }
+
+      // Bind event listeners
+      if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', handleThemeToggle);
+      }
+
+      if (mobileMenuBtn) {
+        mobileMenuBtn.addEventListener('click', () => setMobileMenuState());
+      }
+
+      document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+        link.addEventListener('click', () => setMobileMenuState(false));
+      });
+
+      filterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const filterKey = btn.getAttribute('data-filter') || 'all';
+          applyFilter(filterKey);
+        });
+      });
+
+      if (inquiryForm) {
+        inquiryForm.addEventListener('submit', handleInquirySubmit);
+      }
+
+      if (yearEl) {
+        yearEl.textContent = String(new Date().getFullYear());
+      }
+
+      // Bind Student Earning filter & goal slider listeners
+      earningFilterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-earning-filter') || 'all';
+          applyEarningFilter(key);
+        });
+      });
+
+      if (monthlyGoalRange) {
+        const syncGoalFromSlider = () => {
+          state.monthlyGoal = clampMonthlyGoal(monthlyGoalRange.value, state.monthlyGoal);
+          updateEarningTrackerSummary();
+        };
+        monthlyGoalRange.addEventListener('input', syncGoalFromSlider);
+        monthlyGoalRange.addEventListener('change', syncGoalFromSlider);
+      }
+
+      // Initial render
+      renderFeatures();
+      updateInspector(state.selectedFeatureId);
+      applyEarningFilter(state.earningFilter);
+      renderEarningChecklist();
+      updateEarningTrackerSummary();
+      init3DStage();
+    })();
+  </script>
+</body>
+</html>
